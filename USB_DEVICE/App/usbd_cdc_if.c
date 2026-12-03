@@ -23,6 +23,7 @@
 #include "stm32f1xx_hal_tim.h"
 #include "tim.h"
 #include <stdint.h>
+#include <string.h>
 
 /* USER CODE BEGIN INCLUDE */
 
@@ -34,7 +35,7 @@
 
 /* USER CODE BEGIN PV */
 /* Private variables ---------------------------------------------------------*/
-volatile uint8_t rx_angle[3];
+volatile uint8_t rx_angle[70];
 volatile uint8_t rx_ready_flag = 0;
 /* USER CODE END PV */
 
@@ -263,7 +264,8 @@ static int8_t CDC_Control_FS(uint8_t cmd, uint8_t* pbuf, uint16_t length)
 static int8_t CDC_Receive_FS(uint8_t* Buf, uint32_t *Len)
 {
   /* USER CODE BEGIN 6 */
-  for (uint8_t i = 0; i < 3; i++) {
+  memset(rx_angle, 0, sizeof(rx_angle));
+  for (uint8_t i = 0; i < *Len; i++) {
     rx_angle[i] = Buf[i];
   }
   rx_ready_flag = 1;

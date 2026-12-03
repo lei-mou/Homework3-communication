@@ -94,8 +94,7 @@
 extern USBD_CDC_ItfTypeDef USBD_Interface_fops_FS;
 
 /* USER CODE BEGIN EXPORTED_VARIABLES */
-extern volatile uint8_t rx_angle[3];
-extern volatile uint8_t rx_index;
+extern volatile uint8_t rx_angle[70];
 extern volatile uint8_t rx_ready_flag;
 /* USER CODE END EXPORTED_VARIABLES */
 

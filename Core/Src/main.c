@@ -89,7 +89,7 @@ void HAL_UARTEx_RxEventCallback(UART_HandleTypeDef *huart, uint16_t Size){
     }else { 
       memset(string1, 0, sizeof(string1));
       memset(string2, 0, sizeof(string2));
-      for (uint8_t i = 0; i <= Size; i++) {
+      for (uint8_t i = 0; i < Size; i++) {
         if (uart_rx[i] != '\n') {
           string1[i] = uart_rx[i];
         }else {
@@ -166,6 +166,26 @@ int main(void)
         }else {
           CDC_Transmit_FS(wrong, strlen((char*)wrong));
         }
+      }else {
+        memset(string1, 0, sizeof(string1));
+        memset(string2, 0, sizeof(string2));
+        for (uint8_t i = 0; i < strlen((char*)rx_angle); i++) {
+          if (rx_angle[i] != '\n') {
+            string1[i] = rx_angle[i];
+          }else {
+            break;
+          }
+        }
+        uint8_t index = 0;
+        for (uint8_t i = strlen(string1); i < strlen((char*)rx_angle); i++) {
+          if (rx_angle[i] != '\n') {
+            string2[index] = rx_angle[i];
+            index ++;
+          }
+        }
+        max_simple_continue(string1, string2, result);
+        sprintf(uart_tx, "string1:%s\nstring2:%s\nresult:%s", string1, string2, result);
+        CDC_Transmit_FS(uart_tx, strlen((char*)uart_tx));
       }
       rx_ready_flag = 0;
     }
