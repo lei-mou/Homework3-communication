@@ -20,9 +20,7 @@
 #include "main.h"
 #include "dma.h"
 #include "stm32f1xx_hal.h"
-#include "stm32f1xx_hal_dma.h"
-#include "stm32f1xx_hal_tim.h"
-#include "stm32f1xx_hal_uart.h"
+#include "stm32f1xx_hal_gpio.h"
 #include "tim.h"
 #include "usart.h"
 #include "usb_device.h"
@@ -111,6 +109,14 @@ void HAL_UARTEx_RxEventCallback(UART_HandleTypeDef *huart, uint16_t Size){
     __HAL_DMA_DISABLE_IT(&hdma_usart1_rx, DMA_IT_HT);
   }
 }
+volatile uint8_t is_pressed = 0;
+volatile uint32_t pressed_time = 0;
+void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin){
+  if (GPIO_Pin == Key_Pin) {
+    is_pressed = 1;
+    pressed_time = HAL_GetTick();
+  }
+}
 /* USER CODE END 0 */
 
 /**
@@ -149,6 +155,13 @@ int main(void)
   HAL_TIM_PWM_Start(&htim4, TIM_CHANNEL_1);
   HAL_UARTEx_ReceiveToIdle_DMA(&huart1, uart_rx, sizeof(uart_rx));
   __HAL_DMA_DISABLE_IT(&hdma_usart1_rx, DMA_IT_HT);
+  uint32_t start_time = 0;
+  uint32_t count_time = 0;
+  uint8_t start_state = 0;
+  uint8_t count_state = 0;
+  uint32_t react_time = 0;
+  uint8_t ready[] = "READY";
+  uint8_t tx_buf[50];
   /* USER CODE END 2 */
 
   /* Infinite loop */
@@ -156,38 +169,34 @@ int main(void)
   while (1)
   {
     if (rx_ready_flag == 1) {
-      if (rx_angle[0] == 165) {
-        if (CRC08_Verify(rx_angle, 3) == 1) {
-          Servo_SetAngle(rx_angle[1]);
-          uart_tx[0] = 165;
-          uart_tx[1] = rx_angle[1];
-          uart_tx[2] = CRC08_Calculate(uart_tx, 2);
-          CDC_Transmit_FS(uart_tx, 3);
-        }else {
-          CDC_Transmit_FS(wrong, strlen((char*)wrong));
-        }
-      }else {
-        memset(string1, 0, sizeof(string1));
-        memset(string2, 0, sizeof(string2));
-        for (uint8_t i = 0; i < strlen((char*)rx_angle); i++) {
-          if (rx_angle[i] != '\n') {
-            string1[i] = rx_angle[i];
-          }else {
-            break;
-          }
-        }
-        uint8_t index = 0;
-        for (uint8_t i = strlen(string1); i < strlen((char*)rx_angle); i++) {
-          if (rx_angle[i] != '\n') {
-            string2[index] = rx_angle[i];
-            index ++;
-          }
-        }
-        max_simple_continue(string1, string2, result);
-        sprintf(uart_tx, "string1:%s\nstring2:%s\nresult:%s", string1, string2, result);
-        CDC_Transmit_FS(uart_tx, strlen((char*)uart_tx));
+      if (strncmp(rx_angle, "START", 5) == 0) {
+        CDC_Transmit_FS(ready, strlen((char*)ready));
+        start_time = HAL_GetTick();
+        start_state = 1;
       }
       rx_ready_flag = 0;
+    }
+    if (start_state == 1) {
+      if (HAL_GetTick() - start_time >= 2000) {
+        HAL_GPIO_WritePin(Blue_GPIO_Port, Blue_Pin, GPIO_PIN_SET);
+        count_time = HAL_GetTick();
+        count_state = 1;
+        start_state = 0;
+      }
+    }
+    if (is_pressed == 1) {
+      if (HAL_GetTick() - pressed_time >= 20) {
+        if (HAL_GPIO_ReadPin(Key_GPIO_Port, Key_Pin) == GPIO_PIN_RESET) {
+          if (count_state == 1) {
+            react_time = HAL_GetTick() - count_time;
+            HAL_GPIO_WritePin(Blue_GPIO_Port, Blue_Pin, GPIO_PIN_RESET);
+            sprintf(tx_buf, "TIME %lu ms",react_time);
+            CDC_Transmit_FS(tx_buf,strlen(tx_buf));
+            count_state = 0;
+          }
+        }
+        is_pressed = 0;
+      }
     }
     /* USER CODE END WHILE */
 

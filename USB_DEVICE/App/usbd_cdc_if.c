@@ -20,9 +20,6 @@
 
 /* Includes ------------------------------------------------------------------*/
 #include "usbd_cdc_if.h"
-#include "stm32f1xx_hal_tim.h"
-#include "tim.h"
-#include <stdint.h>
 #include <string.h>
 
 /* USER CODE BEGIN INCLUDE */
